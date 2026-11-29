@@ -5,8 +5,9 @@ import {DatabaseSync} from 'node:sqlite';
 import {reportPayload} from '../lib/weekly-reports.ts';
 import {weeklyReportsApi} from '../worker/weekly-reports.ts';
 
-test('weekly editions are separate by topic and retain exact older and newer weeks', async () => {
-  using sql = new DatabaseSync(':memory:');
+test('weekly editions are separate by topic and retain exact older and newer weeks', async t => {
+  const sql = new DatabaseSync(':memory:');
+  t.after(() => sql.close());
   sql.exec(readFileSync(new URL('../migrations/0002_weekly_reports.sql', import.meta.url), 'utf8'));
   const db = {
     prepare(query: string) {
