@@ -16,7 +16,7 @@ for(const path of ['/','/calendar','/settings','/case-study','/read/a04','/aidc.
  const r=await request(path);
  must(r.status===302&&r.headers.get('location')?.startsWith('/auth/login'),'anonymous path is not protected: '+path);
 }
-for(const path of ['/api/calendar','/api/calendar/import','/api/updates?source=0','/api/indicators','/api/admin/settings','/api/translate']){
+for(const path of ['/api/calendar','/api/calendar/import','/api/updates?source=0','/api/indicators','/api/admin/settings','/api/translate','/api/weekly-reports?topic=world']){
  must((await request(path)).status===401,'anonymous API not protected: '+path);
 }
 const csrf=await request('/auth/login',{method:'POST',headers:{Origin:'https://invalid.example','Content-Type':'application/x-www-form-urlencoded'},body:'password=invalid'});
@@ -35,6 +35,13 @@ if(process.env.ATLAS_ACCESS_PASSWORD){
   must(loginCookie,'session cookie missing');
   must(loginCookie.includes('Max-Age='+info.sessionDays*86400),'session cookie does not match the saved login duration');
   const cookie=loginCookie.split(';')[0];
+  for(const [topic,view,title] of [['aidc','research','智算中心（AIDC）行业周报'],['robot','research','机器人行业周报'],['ml','research','AI 行业周报'],['world','world','环球周报']]){
+   const headers={Cookie:cookie};
+   const page=await request('/?domain='+(topic==='world'?'aidc':topic)+'&view='+view,{headers});
+   must(page.ok&&(await page.text()).includes(title),'weekly report section missing: '+topic);
+   const report=await request('/api/weekly-reports?topic='+topic,{headers});
+   must(report.ok&&Object.hasOwn(await report.json(),'report'),'weekly report API unavailable: '+topic);
+  }
   for(const [path,marker] of [['/','知域'],['/case-study','1 MW'],['/read/a04','液冷'],['/?view=world','世界热点']]){
    const r=await request(path,{headers:{Cookie:cookie}});
    must(r.ok,'authenticated route failed: '+path+' status='+r.status+' location='+String(r.headers.get('location')));

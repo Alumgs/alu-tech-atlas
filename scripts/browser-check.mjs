@@ -23,6 +23,7 @@ try{
  const cloudResponse=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/admin/settings'&&response.request().method()==='GET');
  await page.goto('/?domain=aidc&view=world',{waitUntil:'networkidle'});
  const cloudSnapshot=await (await cloudResponse).json();
+ assert.equal(await page.locator('.news-filter-panel .time-filter button.selected').filter({hasText:'近 7 天'}).count(),1,'World briefing did not default to seven days');
  await page.locator('.event-card:visible').first().waitFor();
  assert.equal(await page.locator('.source-picker-trigger:visible').count(),1);
  await page.evaluate(()=>{window.__atlasQaMarker='same-document';window.__atlasNavigationBannerSeen=false;new MutationObserver(records=>{if(records.some(record=>[...record.addedNodes].some(node=>node.nodeType===1&&(node.matches?.('.navigation-progress')||node.querySelector?.('.navigation-progress')))))window.__atlasNavigationBannerSeen=true;}).observe(document.body,{childList:true,subtree:true});});

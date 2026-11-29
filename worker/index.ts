@@ -6,6 +6,7 @@ import {loginPage} from './login';
 import {defaultSiteSettings,sanitizeSiteSettings} from '../lib/site-settings';
 import {editorialEnrich,type EditorialEnv} from './editorial';
 import {boundedJson,RequestError} from '../lib/http-safety';
+import {weeklyReportsApi} from './weekly-reports';
 interface Env extends AuthEnv {
  CALENDAR_DB?:WorkerBindings['CALENDAR_DB'];
  LOGIN_LIMITER:{limit(options:{key:string}):Promise<{success:boolean}>};
@@ -177,6 +178,8 @@ export default {
     result=await env.ASSETS.fetch(request);
    }else if(path.startsWith('/api/')&&!await env.FEED_LIMITER.limit({key:'atlas-feed:'+getCookie(request).slice(0,48)}).then(r=>r.success)){
     result=Response.json({error:'请求频率过高，请稍后重试'},{status:429,headers:{'Retry-After':'60'}});
+   }else if(path==='/api/weekly-reports'){
+    result=await weeklyReportsApi(request,env.CALENDAR_DB);
    }else{
     result=await handler.fetch(request,env,ctx);
    }
