@@ -15,6 +15,7 @@ import {publicationLabel} from '@/lib/publication-time';
 type Reading={saved:News[];read:string[]};
 const emptyReading:Reading={saved:[],read:[]},storageKey='atlas-reading-v2';
 const moment=publicationLabel;
+const dayLabel=(date:string)=>new Date(date).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'short'});
 const identity=(n:News)=>(n.scope||n.domain)+'|'+canonicalUrl(n.url);
 function safeReading(value:unknown):Reading{
  const v=value&&typeof value==='object'?value as Record<string,unknown>:{};
@@ -69,7 +70,7 @@ export function NewsFeed({items,domain,domainName,loading,query='',newsType='全
  }
  return <section className="event-feed" aria-label="按事件整理的产业资讯">
   <div className="event-feed-heading"><h2>{savedOnly?t('收藏','Saved'):t('事件动态','Event feed')} <small>{filtered.length}</small></h2><span>{pool.length} {t('篇报道','reports')} → {events.length} {t('个事件','events')}</span></div>
-  <div className="event-toolbar"><div className="event-sort" role="group" aria-label="内容范围">{[[true,'精选','Selected'],[false,'全部相关动态','All relevant updates']].map(([value,zh,en])=><button key={String(value)} className={selectedOnly===value?'selected':''} aria-pressed={selectedOnly===value} onClick={()=>setSelectedOnly(value as boolean)}>{t(zh as string,en as string)} {value?selected.length:related.length}</button>)}</div>
+  <div className="event-toolbar"><div className="event-sort" role="group" aria-label="内容范围">{[[true,'精选','Selected'],[false,'全部','All']].map(([value,zh,en])=><button key={String(value)} className={selectedOnly===value?'selected':''} aria-pressed={selectedOnly===value} onClick={()=>setSelectedOnly(value as boolean)}>{t(zh as string,en as string)} {value?selected.length:related.length}</button>)}</div>
    <div className="event-sort" role="group" aria-label="资讯排序">{[['score','推荐'],['date','最新'],['heat','热度']].map(([key,label])=><button key={key} className={sort===key?'selected':''} aria-pressed={sort===key} onClick={()=>setSort(key)}>{key==='heat'&&<Flame size={14}/>} {t(label)}</button>)}</div>
    <button aria-pressed={savedOnly} className={savedOnly?'selected':''} onClick={()=>setSavedOnly(!savedOnly)}><Bookmark size={14}/>{t('收藏')}</button>
    <label className="event-toggle"><input type="checkbox" checked={unreadOnly} onChange={e=>setUnreadOnly(e.target.checked)}/>{t('只看未读')}</label>
@@ -79,16 +80,15 @@ export function NewsFeed({items,domain,domainName,loading,query='',newsType='全
 <div className="event-topics"><button className={topic==='all'?'selected':''} onClick={()=>setTopic('all')}>{t('全部主题')}</button>{topicList.map(([name])=><button className={topic===name?'selected':''} key={name} onClick={()=>setTopic(name)}>{t(name)}</button>)}</div>
   <div className="event-list">{filtered.slice(0,limit).map((event,index)=>{
    const n=event.primary,saved=isSaved(event),readBefore=isRead(event);
-   return <article key={event.id} className={'event-card '+(index===0&&sort==='score'?'event-lead ':'')+(readBefore?'event-read':'')}>
+   return <div className="event-entry" key={event.id}>{sort==='date'&&(index===0||dayLabel(event.latestDate)!==dayLabel(filtered[index-1].latestDate))&&<h3 className="day-break">{dayLabel(event.latestDate)}</h3>}<article className={'event-card '+(index===0&&sort==='score'?'event-lead ':'')+(readBefore?'event-read':'')}>
     <div className="event-number">{String(index+1).padStart(2,'0')}</div><div className="event-card-body">
      <div className="event-meta"><span className="event-publisher">{n.source}</span><span className={'source-tier tier-'+sourceTier(n)}>{t(tierLabels[sourceTier(n)])}</span><span>{t(scope==='world'?(worldTopic(n)||'其他动态'):n.type)}</span><time dateTime={event.latestDate}>{moment(event.latestDate)}</time>{n.stale&&<em><Localized value={"旧缓存"}/> </em>}{n.historical&&<em><Localized value={"资料库"}/> </em>}{readBefore&&<span><Check size={12}/><Localized value={"已读"}/> </span>}</div>
      <h3><a href={n.url} target="_blank" rel="noreferrer" onClick={()=>read(event)}><BilingualText text={n.title}/></a><ArrowUpRight size={17} aria-hidden/></h3>
      {preferences.showSummaries&&<p className="event-summary"><BilingualText text={n.summary||'订阅源仅提供标题；尚无可用摘要，请打开原文核对。'}/></p>}
-     <div className="event-reasons">{scoreReasons(n).slice(0,1).map(reason=><span key={reason}>{t(reason)}</span>)}<span>{event.sourceCount}<Localized value={"个关联来源"}/> </span>{sort==='heat'&&<span title="48 小时内同一来源只计一次，24 小时权重减半"><Flame size={12}/>{event.heat}<Localized value={"热度"}/> </span>}</div>
-     <div className="event-bottom"><small><Localized value={"资料优先级"}/> {event.score}</small><button className={saved?'selected':''} onClick={()=>save(event)} aria-pressed={saved} aria-label={(saved?'取消收藏 ':'收藏 ')+n.title}><Bookmark size={15}/>{saved?t('已收藏'):t('收藏')}</button></div>
-     <details className="event-sources"><summary>{event.sourceCount>1?t('另有报道，展开查看','More coverage'):t('原文与时间线','Sources & timeline')} · {event.reports.length} </summary><button className="event-timeline-sort" onClick={()=>setAscending(!ascending)}><Localized value={ascending?'改为最新在前':'改为最早在前'}/></button>{(ascending?[...event.reports].reverse():event.reports).map(report=><div key={report.url}><time>{moment(report.date)}</time><a href={report.url} target="_blank" rel="noreferrer" onClick={()=>read(event)}>{report.source} · {report.title}<ArrowUpRight size={12}/></a><small>{tierLabels[sourceTier(report)]}<Localized value={report.stale?' · 旧缓存':''}/></small></div>)}</details>
+     <div className="event-bottom"><button className={saved?'selected':''} onClick={()=>save(event)} aria-pressed={saved} aria-label={(saved?'取消收藏 ':'收藏 ')+n.title}><Bookmark size={15}/>{saved?t('已收藏'):t('收藏')}</button></div>
+     <details className="event-sources"><summary>{event.sourceCount>1?t('另有报道，展开查看','More coverage'):t('原文与时间线','Sources & timeline')} · {event.reports.length} </summary><div className="event-reasons"><span>{t('资料优先级')} {event.score}</span>{scoreReasons(n).slice(0,1).map(reason=><span key={reason}>{t(reason)}</span>)}<span>{event.sourceCount}<Localized value={"个关联来源"}/> </span>{sort==='heat'&&<span title="48 小时内同一来源只计一次，24 小时权重减半"><Flame size={12}/>{event.heat}<Localized value={"热度"}/> </span>}</div><button className="event-timeline-sort" onClick={()=>setAscending(!ascending)}><Localized value={ascending?'改为最新在前':'改为最早在前'}/></button>{(ascending?[...event.reports].reverse():event.reports).map(report=><div key={report.url}><time>{moment(report.date)}</time><a href={report.url} target="_blank" rel="noreferrer" onClick={()=>read(event)}>{report.source} · {report.title}<ArrowUpRight size={12}/></a><small>{tierLabels[sourceTier(report)]}<Localized value={report.stale?' · 旧缓存':''}/></small></div>)}</details>
     </div>
-   </article>;
+   </article></div>;
   })}</div>
   {!filtered.length&&<div className="editorial-empty"><Localized value={loading&&!savedOnly?'正在采集公开来源，成功后自动显示。':'暂无匹配事件，可扩大时间范围、切换来源层级或取消未读筛选。'}/></div>}
   {filtered.length>limit&&<button className="editorial-more" onClick={()=>setLimit(n=>n+pageSize)}><Localized value={"加载更多（"}/> {limit} / {filtered.length}<Localized value={"个事件）"}/> </button>}

@@ -1,7 +1,8 @@
 'use client';
 
 import {useEffect, useState} from 'react';
-import {ArrowUpRight, FileText} from 'lucide-react';
+import {Dialog,DialogContent,DialogDescription,DialogTitle,DialogTrigger} from './ui/dialog';
+import {ArrowUpRight, FileText,BookOpen} from 'lucide-react';
 import {useLanguage} from './language';
 import type {ReportTopic, WeeklyReportResponse} from '@/lib/weekly-reports';
 
@@ -57,18 +58,29 @@ export function WeeklyReports({topic}: {topic: ReportTopic}) {
   const report = data?.report;
   const world = topic === 'world';
 
-  return <section className="weekly-reports" id="weekly-reports" aria-label={title} aria-busy={loading}>
-    <details>
-      <summary>
-        <FileText size={19} aria-hidden="true"/>
-        <h2>{title}</h2>
-        {report && <span className="weekly-report-period"><time>{report.weekStart}</time> — <time>{report.weekEnd}</time></span>}
-      </summary>
+  const [file,setFile]=useState<{url:string;filename:string}|null>(null);
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>()=>{if(file)URL.revokeObjectURL(file.url)},[file]);
+  useEffect(()=>{setFile(null);setFailed(false)},[week,topic]);
+  async function readEdition(){
+    if(!report)return;
+    const tab=window.open('','_blank');
+    if(tab)tab.opener=null;
+    try{
+      const {weeklyEdition,openEdition}=await import('@/lib/report');
+      setFile(openEdition(weeklyEdition(topic,report),tab));
+    }catch{tab?.close();setFailed(true)}
+  }
+  return <Dialog>
+    <DialogTrigger asChild><button title={title} className="refresh-button week-open"><FileText size={16}/>{t('往期周报','Weeklies')}</button></DialogTrigger>
+    <DialogContent className="atlas-dialog weekly-reports" id="weekly-reports" aria-busy={loading}>
+      <DialogTitle>{title}</DialogTitle>
+      <DialogDescription>{report?report.weekStart+' — '+report.weekEnd:t('每周归档','Weekly archive')}</DialogDescription>
       <div className="weekly-report-body">
         {loading && <p role="status">{t('正在读取周报…', 'Loading weekly reports…')}</p>}
         {error && <p role="status">{t('暂时无法读取周报。', 'Weekly reports are temporarily unavailable.')} <button type="button" onClick={() => setAttempt(value => value + 1)}>{t('重试', 'Retry')}</button></p>}
         {!loading && !error && !report && <p>{t('首期周报尚未发布。', 'The first issue has yet to be published.')}</p>}
-        {report && <>
+        {!loading&&!error&&report && <>
           <div className="weekly-report-meta">
             <span>{t('发布于', 'Published')} <time dateTime={report.publishedAt}>{new Date(report.publishedAt).toLocaleDateString('zh-CN', {timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit'})}</time></span>
             {(data.older || data.newer) && <nav aria-label={t('周报历期', 'Past issues')}>
@@ -77,6 +89,9 @@ export function WeeklyReports({topic}: {topic: ReportTopic}) {
               {data.newer && <button type="button" disabled={loading} onClick={() => setWeek(null)}>{t('最新一期', 'Latest')}</button>}
             </nav>}
           </div>
+          <div className="week-edition"><button disabled={!report.items.length} onClick={readEdition}><BookOpen size={16}/>{t('阅读期刊 / 保存 PDF','Open edition / PDF')}</button>
+          {file&&<><a href={file.url} target="_blank" rel="noreferrer">{t('打开期刊','Open')}</a><a href={file.url} download={file.filename}>{t('下载离线版','Save offline')}</a></>}
+          {failed&&<span role="alert">{t('未能生成期刊，请重试。','Please try again.')}</span>}</div>
           <p className="weekly-report-summary">{report.summary}</p>
           {report.items.map(item => <article key={item.title + item.date}>
             <div className="weekly-report-meta"><time dateTime={item.date}>{item.date}</time>{item.stage && <span className={item.stage === 'deployed' ? 'weekly-report-deployed' : ''}>{t(stages[item.stage][0], stages[item.stage][1])}</span>}</div>
@@ -92,6 +107,6 @@ export function WeeklyReports({topic}: {topic: ReportTopic}) {
           </article>)}
         </>}
       </div>
-    </details>
-  </section>;
+    </DialogContent>
+  </Dialog>;
 }

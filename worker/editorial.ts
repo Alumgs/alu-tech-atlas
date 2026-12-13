@@ -1,3 +1,4 @@
+import {editEdition} from './edition-editor.ts';
 import {boundedJson,boundedText,RequestError} from '../lib/http-safety.ts';
 import {allowedArticleUrl} from '../lib/source-policy.ts';
 import {publicUrl,canonicalUrl} from '../lib/url-safety.ts';
@@ -158,6 +159,14 @@ export async function editorialEnrich(request:Request,env:EditorialEnv){
   const take=(key:string,max:number)=>typeof x[key]==='string'?(x[key] as string).slice(0,max):'';
   const url=canonicalUrl(String(x.url));
   if(!source.some(n=>n.url===url))source.push({url,title:take('title',350),date:take('date',40),source:take('source',120),type:take('type',40),summary:take('summary',1000),language:take('language',10)});
+ }
+ if(body.format==='digest'){
+  // Reuse the site's authenticated, rate-limited reader. Never pass arbitrary
+  // request text to the editor when the source is outside the approved set.
+  const pages=await mapLimit(source.slice(0,6),4,story=>readPage(story,env.allowReaderFallback!==false));
+  const eligible=pages.filter(p=>allowedArticleUrl(p.url)&&Math.max(p.pageText?.length||0,p.pageDescription?.length||0,p.summary?.length||0)>=100);
+  const copy=await editEdition(env.enableAIEnrichment===false?undefined:env.AI,eligible);
+  return Response.json({...copy,briefs:pages.map(p=>({url:p.url,description:p.pageDescription?.slice(0,650)}))},{headers:{'Cache-Control':'no-store'}});
  }
  // Bound to four readers. Redirect bodies are canceled before opening another connection.
  const pages=await mapLimit(source,4,story=>readPage(story,env.allowReaderFallback!==false));

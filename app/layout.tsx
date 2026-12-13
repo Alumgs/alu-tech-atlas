@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./atlas.css";
 import {ReaderPreferencesProvider} from '@/components/reader-preferences';
 import {LanguageProvider} from "@/components/language";
 
