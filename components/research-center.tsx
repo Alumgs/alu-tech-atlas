@@ -15,18 +15,6 @@ export function ResearchCenter({domain,items,updates,indicators,metricLoading,on
  const visible=relevant.filter(s=>(sourceGroup==='全部'||s.group===sourceGroup)&&JSON.stringify(s).toLowerCase().includes(sourceQuery.toLowerCase()));
  const counts=Object.entries(items.reduce<Record<string,number>>((a,n)=>(a[n.type]=(a[n.type]||0)+1,a),{}));const max=Math.max(1,...counts.map(x=>x[1]));const f=frameworks[domain];
  const {t}=useLanguage();
- const [archive,setArchive]=useState(''),[archiveError,setArchiveError]=useState(false);
- useEffect(()=>()=>{if(archive)URL.revokeObjectURL(archive)},[archive]);
- async function openArchive(){
-   const tab=window.open('','_blank');
-   if(tab)tab.opener=null;
-   setArchiveError(false);
-   try{
-     const [{issue},{openEdition}]=await Promise.all([import('@/lib/editions/2026-12-06'),import('@/lib/report')]);
-     const {url}=openEdition(issue,tab);
-     setArchive(url);
-   }catch{tab?.close();setArchiveError(true)}
- }
  const period=age==='today'?t('日报','Daily'):age==='7'?t('周刊','Weekly'):age==='30'?t('月刊','Monthly'):t('专题','Review');
  const focus=combined?t('科技与环球','World & Technology'):domainNames[domain];
  return <section className="research-center">
@@ -39,16 +27,12 @@ export function ResearchCenter({domain,items,updates,indicators,metricLoading,on
    <h2>{focus} · {period}</h2>
    <p>{combined?t('从智算中心、机器人、机器学习与环球动态中选稿，串起同一产业链上的关键变化。','Highlights from infrastructure, robotics, machine learning and world news.'):f.thesis}</p>
    <div className="edition-actions"><button className="primary-button" onClick={onExport} disabled={exporting}><BookOpenText size={17}/>{exporting?t('选稿与编排中…','Preparing…'):t('生成精读刊','Create edition')}<ArrowUpRight size={16}/></button>
-   <small>{scopeLabel} · {t('预览与保存 PDF','Preview & save PDF')}</small></div>
+   <small>{scopeLabel} · {t('预览 · PDF · 公众号 DOCX','Preview · PDF · Word')}</small></div>
   </div>
   <EditionCover scope={combined?'all':domain} period={period}/>
  </div>
- <div className="edition-shelf">
-  <span>{t('往期精选','Editors’ archive')}</span>
-  {archive?<a className="back-issue" href={archive} target="_blank" rel="noreferrer">{t('数字背后的交付考题','What it takes to deliver')} <ArrowUpRight size={15}/></a>:<button className="back-issue" onClick={openArchive}>{t('数字背后的交付考题','What it takes to deliver')} <ArrowUpRight size={15}/></button>}
-  <small>2026.11.30 – 12.06　·　{t('7 篇精读','7 stories')}</small>
-  {archiveError&&<span role="alert">{t('打开失败，请重试','Try again')}</span>}
- </div>
+ <ArchiveEntry latest/>
+ <ArchiveEntry latest={false}/>
  {children}
  <div className="section-heading research-context"><h2>{domainNames[domain]} · {t('研究资料','Research desk')}</h2></div>
  <div className="research-kpis"><div><b>{items.length}</b><span><Localized value={"当前时间窗线索"}/> </span></div><div><b>{items.filter(n=>n.region==='cn').length}</b><span><Localized value={"中国相关线索"}/> </span></div><div><b>{relevant.length}</b><span><Localized value={"相关来源目录项"}/> </span></div><div><b>{items.filter(n=>n.stale).length}</b><span><Localized value={"旧缓存条目"}/> </span></div></div>
@@ -60,4 +44,27 @@ export function ResearchCenter({domain,items,updates,indicators,metricLoading,on
  {domain==='ml'&&!!indicators?.models.length&&<><h3><Localized value={"模型目录近期条目"}/> </h3><p><Localized value={"USD / 百万 token；输入输出分别计费，未计缓存折扣、税费和实际路由差异。按目录创建时间选取，"}/> <a href="https://openrouter.ai/rankings" target="_blank" rel="noreferrer"><Localized value={"使用量榜单请查看原站"}/> </a>。</p><div className="table-wrap"><table className="data-table"><thead><tr><th><Localized value={"模型"}/> </th><th><Localized value={"上下文 tokens"}/> </th><th><Localized value={"输入价"}/> </th><th><Localized value={"输出价"}/> </th></tr></thead><tbody>{indicators.models.map(m=><tr key={m.id}><td><a href={m.url} target="_blank" rel="noreferrer">{m.name}</a></td><td>{m.context.toLocaleString()}</td><td><Localized value={m.input===null?'未提供':m.input.toFixed(3)}/></td><td><Localized value={m.output===null?'未提供':m.output.toFixed(3)}/></td></tr>)}</tbody></table></div></>}
  </section>
  <SourceDirectory scope={domain} updates={updates}/></section>;
+}
+
+function ArchiveEntry({latest}:{latest:boolean}){
+ const {t}=useLanguage();
+ const title=latest?t('一度电能买到多少次回答','How many replies per kWh?'):t('数字背后的交付考题','What it takes to deliver');
+ const [archive,setArchive]=useState(''),[archiveError,setArchiveError]=useState(false);
+ useEffect(()=>()=>{if(archive)URL.revokeObjectURL(archive)},[archive]);
+ async function openArchive(){
+   const tab=window.open('','_blank');
+   if(tab)tab.opener=null;
+   setArchiveError(false);
+   try{
+     const [{issue},{openEdition}]=await Promise.all([latest?import('@/lib/editions/2026-12-13'):import('@/lib/editions/2026-12-06'),import('@/lib/report')]);
+     const {url}=openEdition(issue,tab);
+     setArchive(url);
+   }catch{tab?.close();setArchiveError(true)}
+ }
+ return <div className="edition-shelf">
+  <span>{latest?t('周刊精读','Weekly edition'):t('往期精选','Editors’ archive')}</span>
+  {archive?<a className="back-issue" href={archive} target="_blank" rel="noreferrer">{title} <ArrowUpRight size={15}/></a>:<button className="back-issue" onClick={openArchive}>{title} <ArrowUpRight size={15}/></button>}
+  <small>{latest?'2026.12.07 – 12.13　·　'+t('5 篇精读','5 stories'):'2026.11.30 – 12.06　·　'+t('7 篇精读','7 stories')}</small>
+  {archiveError&&<span role="alert">{t('打开失败，请重试','Try again')}</span>}
+ </div>
 }

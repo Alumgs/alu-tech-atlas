@@ -40,8 +40,22 @@ test('SEC annual and quarterly scopes, cash period, units and accession are chec
  assert.equal(recentResult({filings:{recent:{form:['8-K'],items:['2.02,9.01'],filingDate:['2026-10-20'],accessionNumber:[x.accn]}}},1045810)?.form,'8-K')
 });
 test('filing guide links published periods and keeps provider-specific FCF separate',()=>{
- assert.equal(companies.filter(c=>snapshots[ticker(c.code)]).length,20);
+ assert.equal(companies.filter(c=>snapshots[ticker(c.code)]).length,22);
+ assert.equal(metrics(snapshots.AVGO).fcf,13344);
+ assert.equal(snapshots.ANT.net,-23291);
+ assert.equal(snapshots['688836.SH'].cashStart,'2026-01-01');
+ const u=snapshots['688836.SH'];
+ assert.equal(guide('宇树科技','688836.SH',u).filter(x=>x.kind==='photo').length,4);
+ assert.ok(!guide('宇树科技','688836.SH',{...u,end:'2026-12-31'}).some(x=>x.kind==='photo'));
  const n=snapshots.NVDA;assert.equal(filename('NVIDIA',n),'NVIDIA_Q3_20261025');assert.equal(metrics(n).fcf,113819);
  assert.ok(guide('NVIDIA','NVDA',n).some(b=>b.text.includes('113,672')));
  assert.ok(!guide('NVIDIA','NVDA',{...n,accession:'different'}).some(b=>b.kind==='photo'));
+});
+
+test('December 13 issue contains all five sourced pieces, figures and a usable publication',async()=>{
+ const {issue:latest}=await import('../lib/editions/2026-12-13.ts');
+ assert.equal(latest.articles.length,5);
+ assert.ok(latest.articles.every(a=>a.refs.length&&a.analysis.length>=100&&a.limits&&a.watch));
+ assert.equal(latest.data?.rows.length,5);
+ assert.ok(createReport(latest).includes('2026-12-13_WeChat.docx'));
 });

@@ -402,3 +402,5 @@ html:not([data-reader-density=comfortable]) .portal-shell .hot-grid article{padd
  .lab-page header button{font-size:12px;padding:5px 12px}
  html:not([data-reader-density=comfortable]) .portal-shell .event-card h3{font-size:calc(16px * var(--scale))}
 }
+
+.edition-shelf:has(+.edition-shelf){margin-bottom:10px}.edition-shelf+.edition-shelf{margin-top:0}

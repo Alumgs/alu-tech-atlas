@@ -11,7 +11,7 @@ for(let attempt=1;attempt<=6;attempt++){
  if(attempt===6)throw Error('health endpoint invalid: status='+health.status+', content-type='+contentType+', location='+String(health.headers.get('location')));
  await new Promise(r=>setTimeout(r,1500));
 }
-must(info?.ok&&info?.authConfigured&&info?.version==='4.8.0'&&info?.settingsStorage,'health, auth or KV settings configuration failed');
+must(info?.ok&&info?.authConfigured&&info?.version==='4.8.1'&&info?.settingsStorage,'health, auth or KV settings configuration failed');
 for(const path of ['/','/calendar','/settings','/case-study','/read/a04','/aidc.jpg']){
  const r=await request(path);
  must(r.status===302&&r.headers.get('location')?.startsWith('/auth/login'),'anonymous path is not protected: '+path);
@@ -89,6 +89,21 @@ if(process.env.ATLAS_ACCESS_PASSWORD){
   console.log('International collection status:',JSON.stringify(international.map(({index,name,ok,count,error,ipo})=>({index,name,ok,count,error,ipo}))));
   must(international.some(s=>s.index>=42&&s.index<=44&&s.ok&&s.count>0),'BBC unavailable from deployed Worker');
   must(international.some(s=>s.index>=62&&s.ok&&s.count>0),'official company newsroom unavailable from deployed Worker');
+  // Distinguish deployed endpoint contracts from upstream availability.
+  const expanded=await Promise.all([67,74,75,76,77].map(async index=>{
+   const r=await request('/api/updates?source='+index,{headers:{Cookie:cookie}}),d=await r.json();
+   must(r.ok&&Array.isArray(d.items)&&d.statuses?.length===1,'expanded feed contract failed: '+index);
+   const {name,ok,count,fallback,error}=d.statuses[0];
+   return {index,name,ok,count,fallback,error};
+  }));
+  console.log('Atlas reference feeds',JSON.stringify(expanded));
+  for(const endpoint of ['/api/pulse?view=hot','/api/pulse?view=models','/api/disclosures?symbol=NVDA']){
+   const r=await request(endpoint,{headers:{Cookie:cookie}}),d=await r.json();
+   must(r.ok||r.status===503,'unexpected provider response: '+endpoint);
+   console.log('Atlas reference API',endpoint,r.status,d.rows?.length||d.data?.end||d.notice?.date||'unavailable');
+  }
+  const simulator=await request('/labs/aidc-v2.txt',{headers:{Cookie:cookie}});
+  must(simulator.ok&&(await simulator.text()).includes('function forecast('),'AIDC V2 lab asset missing');
   const importNoConfirmation=await request('/api/calendar/import',{method:'POST',headers:{Cookie:cookie,Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({source:'bls',raw:'BEGIN:VCALENDAR'})});
   must(importNoConfirmation.status===403,'calendar snapshot import accepted without administrator password');
   const calendarPage=await request('/calendar',{headers:{Cookie:cookie}});

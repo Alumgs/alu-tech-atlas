@@ -11,7 +11,7 @@ export function word(blocks:Block[]){
  const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',ns='http://schemas.openxmlformats.org';
  const files:Record<string,string|Uint8Array>={},rels:string[]=[];
  const relationships=(s:string)=>'<Relationships xmlns="'+ns+'/package/2006/relationships">'+s+'</Relationships>';
- const spacing=blocks.some(b=>b.image)?'w:after="90" w:line="313"':'w:after="100" w:line="325"';
+ const spacing=blocks.some(b=>b.image)||blocks.filter(b=>b.kind==='head').length<=7?'w:after="90" w:line="313"':'w:after="100" w:line="325"';
  const body=blocks.filter(b=>b.text||b.image).map(({text,kind,url,image,ratio},i)=>{
   const id='rId'+(i+1);
   if(image){
@@ -44,6 +44,6 @@ export function editionWord(issue:Edition){
  const models=issue.indicators?.models.filter(m=>m.input!=null||m.output!=null).slice(0,7);
  if(models?.length){b.push({text:'模型目录快照 · 每百万 token 美元单价',kind:'head'});for(const m of models)b.push({text:m.name+'　输入 '+(m.input??'—')+'　输出 '+(m.output??'—')+'　上下文 '+m.context,url:m.url});b.push({text:'OpenRouter · '+issue.indicators?.checkedAt,kind:'note'})}
  if(issue.outlook)b.push({text:'本期观察',kind:'head'},...issue.outlook.split('\n').map(text=>({text})));
- b.push({text:issue.note,kind:'note'},{text:'知域 ATLAS　｜　Alu',kind:'lead'});
+ b.push({text:['知域 ATLAS　｜　Alu',issue.note].filter(Boolean).join('　·　'),kind:'note'});
  return word(b)
 }

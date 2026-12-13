@@ -27,7 +27,7 @@ export function useReports(list:Company[],selected:Company|null,active:boolean){
  },[keys,id,preferences.autoRefresh]);
  const report=(c:Company)=>{
   const k=ticker(c.code),state=reports[k],saved=snapshots[k],live=state?.data;
-  const useLive=live&&(!saved||live.end>saved.end||live.end===saved.end&&(live.filed||'')>=(saved.filed||''));
+  const useLive=live&&(!saved||live.end>saved.end||live.end===saved.end&&live.start===saved.start&&(live.filed||'')>=(saved.filed||''));
   const r=useLive?live:saved;
   const latest=state?.notice;
   return {r,latest:latest&&(!r||latest.date>(r.filed||r.end))?latest:undefined,status:state?.error||(useLive?'SEC 核对 · '+new Date(state.checked!).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'}):r?'披露存档':'未取得可比报表')};

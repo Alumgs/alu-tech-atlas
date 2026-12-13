@@ -1,4 +1,4 @@
-export const issuers:Record<string,number>={GOOGL:1652044,MSFT:789019,NVDA:1045810,META:1326801,AVGO:1730168,TSLA:1318605,AMD:2488,BABA:1577552,DELL:1571996,VRT:1674101,BIDU:1329099,SMCI:1375365,SERV:1832483,TSM:1046179};
+export const issuers:Record<string,number>={GOOGL:1652044,MSFT:789019,NVDA:1045810,META:1326801,AVGO:1730168,TSLA:1318605,AMD:2488,BABA:1577552,DELL:1571996,VRT:1674101,BIDU:1329099,SMCI:1375365,SERV:1832483,TSM:1046179,ANT:2130357};
 export const ticker=(code:string)=>code.split(' ')[0]==='9888.HK'?'BIDU':code.split(' ')[0];
 export type Financial={
  end:string;start?:string;quarter:string;currency:string;revenue:number;prior?:number;gross?:number;op?:number;net?:number;ocf?:number;capex?:number;cashStart?:string;cashNet?:number;cash?:number;debt?:number;ar?:number;inventory?:number;sbc?:number;priorOp?:number;priorGross?:number;priorAr?:number;priorStock?:number;
@@ -14,6 +14,7 @@ export function parseFinancial(symbol:string,raw:unknown):Financial|null{
  const cik=issuers[symbol];
  if(!cik||root.cik!==cik)return null;
  const fs=root.facts['us-gaap']||root.facts['ifrs-full'];
+ if(!fs)return null;
  const currency=['BABA','BIDU'].includes(symbol)?'CNY':symbol==='TSM'?'TWD':'USD';
  const rows=(tag:string)=>fs[tag]?.units[currency]||[];
  const revenueTags=['Revenues','RevenueFromContractWithCustomerExcludingAssessedTax','SalesRevenueNet','Revenue'];
