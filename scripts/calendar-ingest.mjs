@@ -26,6 +26,15 @@ try{
   console.log('Verified notices synchronized:',JSON.stringify({count:edition.count,changed:edition.changed}));
  }
  console.log('Official BLS calendar synchronized:',JSON.stringify({count:result.count,changed:result.changed}));
+ // The existing scheduled runner calls this twice an hour. Refresh public filings
+ // at most once in each six-hour slot, and when deploying a new edition.
+ const clock=new Date();
+ if(process.argv.includes('--verified-notices')||clock.getUTCHours()%6===0&&clock.getUTCMinutes()<30){
+  try{
+   const {refreshFilings}=await import('./filing-ingest.mjs');
+   await refreshFilings(origin,cookie,password);
+  }catch{console.warn('EDGAR sync unavailable, retaining previously confirmed dates')}
+ }
 }finally{
  await fetch(new URL('/auth/logout',base),{method:'POST',headers:{Cookie:cookie,Origin:origin}}).catch(()=>{});
 }

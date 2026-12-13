@@ -59,3 +59,16 @@ test('December 13 issue contains all five sourced pieces, figures and a usable p
  assert.equal(latest.data?.rows.length,5);
  assert.ok(createReport(latest).includes('2026-12-13_WeChat.docx'));
 });
+
+test('SEC archive accepts only matching filings and serves the last verified report without another download',async()=>{
+ const {saveDisclosures,disclosures}=await import('../worker/disclosures.ts');
+ let cache='';
+ const kv={get:async()=>cache,put:async(key:string,value:string)=>{assert.equal(key,'sec-disclosures-v1');cache=value}} as unknown as KVNamespace;
+ const data=snapshots.NVDA;
+ assert.equal(await saveDisclosures(kv,{MSFT:{data},NVDA:{data:{...data,url:'https://example.com'}},other:{data}}),0);
+ assert.equal(await saveDisclosures(kv,{NVDA:{data}}),1);
+ assert.equal(await saveDisclosures(kv,{NVDA:{data:{...data,end:'2026-10-01',revenue:3}}}),1);
+ const r=await disclosures(new Request('https://test.invalid/api/disclosures?symbol=NVDA'),kv);
+ const result=await r.json() as {via:string;data:{revenue:number}};
+ assert.equal(result.via,'scheduled');assert.equal(result.data.revenue,data.revenue);
+});

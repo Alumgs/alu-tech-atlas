@@ -1,12 +1,12 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {snapshots} from '@/lib/filings';
-import {issuers,metrics,pct,fmt,currencies,ticker,type Financial} from '@/lib/financial';
+import {issuers,parseFinancial,metrics,pct,fmt,currencies,ticker,type Financial} from '@/lib/financial';
 import {exportGuide,guide} from '@/lib/guide';
 import type {companies} from '@/lib/content';
 import {useReaderPreferences} from './reader-preferences';
 type Company=(typeof companies)[number];
-type Result={data?:Financial;notice?:{date:string;form:string;url:string};checked?:string;error?:string};
+type Result={via?:string;reportChecked?:string;data?:Financial;notice?:{date:string;form:string;url:string};checked?:string;error?:string};
 export function useReports(list:Company[],selected:Company|null,active:boolean){
  const {preferences}=useReaderPreferences();
  const [reports,set]=useState<Record<string,Result>>({}),[busy,loading]=useState(false),[id,refresh]=useState(0);
@@ -17,7 +17,7 @@ export function useReports(list:Company[],selected:Company|null,active:boolean){
   void (async()=>{for(const key of keys.split(',')){
    if(ctrl.signal.aborted)return;
    try{
-    const res=await fetch('/api/disclosures?symbol='+key,{signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(43000)])});if(!res.ok)throw Error();
+    const res=await fetch('/api/disclosures?symbol='+key+(id?'&refresh=1':''),{signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(43000)])});if(!res.ok)throw Error();
     const row=await res.json() as Result;
     if(!ctrl.signal.aborted)set(old=>({...old,[key]:{...row,data:row.data||old[key]?.data}}));
    }catch{if(!ctrl.signal.aborted)set(old=>({...old,[key]:{...old[key],error:'SEC 暂不可用，保留存档'}}))}
@@ -30,7 +30,9 @@ export function useReports(list:Company[],selected:Company|null,active:boolean){
   const useLive=live&&(!saved||live.end>saved.end||live.end===saved.end&&live.start===saved.start&&(live.filed||'')>=(saved.filed||''));
   const r=useLive?live:saved;
   const latest=state?.notice;
-  return {r,latest:latest&&(!r||latest.date>(r.filed||r.end))?latest:undefined,status:state?.error||(useLive?'SEC 核对 · '+new Date(state.checked!).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'}):r?'披露存档':'未取得可比报表')};
+  const checked=state?.reportChecked||state?.checked;
+  const label=state?.via==='cached'?'最近成功':state?.via==='scheduled'?'SEC 定时核对':'SEC 核对';
+  return {r,latest:latest&&(!r||latest.date>(r.filed||r.end))?latest:undefined,status:state?.error||(useLive&&checked?label+' · '+new Date(checked).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):r?'披露存档':'未取得可比报表')};
  };
  return {report,busy,check:()=>refresh(x=>x+1)}
 }
@@ -57,7 +59,16 @@ export function Earnings({c,info,check}:Props&{check:()=>void}){
  {err&&<p role="alert">{err}</p>}
  <details className="guide"><summary>展开五步解读与指标速查</summary>{guide(c.name,key,r).map((b,i)=>b.kind==='photo'?<img key={i} src={b.url} alt={b.text}/>:b.url?<a key={i} target="_blank" rel="noreferrer" href={b.url}>{b.text}</a>:b.kind==='head'?<h3 key={i}>{b.text}</h3>:<p key={i} className={b.kind}>{b.text}</p>)}</details></>:<p>{c.note}　可在下方录入已核对的公开报表。</p>}
  <details><summary>补录新财报 · 本地分析</summary>
- <form className="manual-finance" onSubmit={e=>{
+ {issuers[key]&&<div className="sec-import"><a target="_blank" rel="noreferrer" href={'https://data.sec.gov/api/xbrl/companyfacts/CIK'+String(issuers[key]).padStart(10,'0')+'.json'}>SEC 原始数据 ↗</a><label>导入本公司 Companyfacts JSON<input type="file" accept=".json,application/json" onChange={async e=>{
+   const file=e.target.files?.[0];e.target.value='';if(!file)return;
+   try{
+    if(file.size>12000000)throw Error();
+    const found=parseFinancial(key,JSON.parse(await file.text()));
+    if(!found)throw Error();
+    manual({...found,note:'本地文件提取，须对照原始申报文件。'+(info.r&&found.end<info.r.end?'本文件比本站存档更早。':'')});error('');
+   }catch{error('请使用本公司 12 MB 以内、含可比年报或季报的 SEC Companyfacts 文件。')}
+  }}/></label><small>仅在本机读取，不上传。请核对文件来源和提取的报告期。</small></div>}
+ <form className="manual-finance"  onSubmit={e=>{
   e.preventDefault();const fd=new FormData(e.currentTarget),str=(k:string)=>String(fd.get(k)||'').trim(),num=(k:string)=>str(k)?Number(str(k)):undefined;
   if(!/^https:\/\//.test(str('url'))||!str('start')||str('start')>str('end')){error('核对起止日期和 HTTPS 披露网址');return}
   manual({start:str('start'),end:str('end'),form:'手工录入 · 未经站点复核',quarter:str('quarter'),url:str('url'),revenue:num('revenue')!,currency:str('currency'),prior:num('prior'),op:num('op'),net:num('net'),ocf:num('ocf'),capex:num('capex'),gross:num('gross'),cash:num('cash'),inventory:num('inventory'),ar:num('ar'),note:str('note')});error('');e.currentTarget.closest('details')!.open=false

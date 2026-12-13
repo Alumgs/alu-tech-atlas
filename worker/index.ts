@@ -1,4 +1,4 @@
-import {disclosures} from './disclosures';
+import {disclosures,saveDisclosures} from './disclosures';
 import {pulse} from './pulse';
 import {calendarApi,scheduledCalendar,importBlsSnapshot,importVerifiedNotices} from './calendar/index';
 import handler from 'vinext/server/fetch-handler';
@@ -70,9 +70,15 @@ async function adminApi(request:Request,env:Env,authEnv:AuthEnv){
  const challenge=await env.LOGIN_LIMITER.limit({key:'atlas-admin-verify:'+ip});
  if(!challenge.success)return json({error:'管理操作过于频繁，请一分钟后重试。'},429,{'Retry-After':'60'});
  let body:Record<string,unknown>;
- try{body=await readBody(request);}catch(e){return json({error:e instanceof Error?e.message:'请求格式无效。'},e instanceof RequestError?e.status:400);}
+ try{body=await readBody(request,path==='/api/admin/disclosures'?100000:20000);}catch(e){return json({error:e instanceof Error?e.message:'请求格式无效。'},e instanceof RequestError?e.status:400);}
  const current=typeof body.currentPassword==='string'?body.currentPassword:'';
  if(!await verifyPassword(current,authEnv.ATLAS_PASSWORD_HASH||''))return json({error:'请验证当前访问密码后再进行管理操作。'},403);
+ if(path==='/api/admin/disclosures'){
+  try{
+   const count=await saveDisclosures(kv,body.records);
+   return count?json({ok:true,count}):json({error:'没有合规的披露记录'},400);
+  }catch{return json({error:'披露缓存写入失败'},503)}
+ }
  if(path==='/api/admin/settings'){
   try{
    const requested=body.settings&&typeof body.settings==='object'?body.settings:{};
@@ -118,7 +124,7 @@ export default {
   const sessionDays=path==='/api/health'||path==='/auth/login'
    ?(await readSiteSettings(env.ATLAS_SETTINGS).catch(()=>defaultSiteSettings)).sessionDays
    :defaultSiteSettings.sessionDays;
-  if(path==='/api/health')return protect(Response.json({ok:true,service:'alu-tech-atlas',version:'4.8.1',release:env.ATLAS_RELEASE||'',platform:'cloudflare-workers',authConfigured:configured(authEnv),settingsStorage:Boolean(env.ATLAS_SETTINGS),calendarStorage:Boolean(env.CALENDAR_DB),sessionDays}));
+  if(path==='/api/health')return protect(Response.json({ok:true,service:'alu-tech-atlas',version:'4.8.2',release:env.ATLAS_RELEASE||'',platform:'cloudflare-workers',authConfigured:configured(authEnv),settingsStorage:Boolean(env.ATLAS_SETTINGS),calendarStorage:Boolean(env.CALENDAR_DB),sessionDays}));
   if(!configured(authEnv))return protect(new Response('网站正在完成访问配置，请稍后再试。',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}}));
   if(path==='/auth/login'){
    if(request.method==='GET')result=html('',safeReturn(url.searchParams.get('returnTo')),200,sessionDays);
@@ -181,7 +187,7 @@ export default {
    }else if(path.startsWith('/api/')&&!await env.FEED_LIMITER.limit({key:'atlas-feed:'+getCookie(request).slice(0,48)}).then(r=>r.success)){
     result=Response.json({error:'请求频率过高，请稍后重试'},{status:429,headers:{'Retry-After':'60'}});
    }else if(path==='/api/disclosures'){
-    result=await disclosures(request);
+    result=await disclosures(request,env.ATLAS_SETTINGS);
    }else if(path==='/api/pulse'){
     result=await pulse(request);
    }else if(path==='/api/weekly-reports'){

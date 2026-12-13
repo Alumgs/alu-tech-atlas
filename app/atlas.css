@@ -404,3 +404,4 @@ html:not([data-reader-density=comfortable]) .portal-shell .hot-grid article{padd
 }
 
 .edition-shelf:has(+.edition-shelf){margin-bottom:10px}.edition-shelf+.edition-shelf{margin-top:0}
+.sec-import{display:grid;gap:7px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}.sec-import input{display:block;max-width:100%;margin-top:7px}.sec-import a{color:var(--tone)}

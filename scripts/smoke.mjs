@@ -11,7 +11,7 @@ for(let attempt=1;attempt<=6;attempt++){
  if(attempt===6)throw Error('health endpoint invalid: status='+health.status+', content-type='+contentType+', location='+String(health.headers.get('location')));
  await new Promise(r=>setTimeout(r,1500));
 }
-must(info?.ok&&info?.authConfigured&&info?.version==='4.8.1'&&info?.settingsStorage,'health, auth or KV settings configuration failed');
+must(info?.ok&&info?.authConfigured&&info?.version==='4.8.2'&&info?.settingsStorage,'health, auth or KV settings configuration failed');
 for(const path of ['/','/calendar','/settings','/case-study','/read/a04','/aidc.jpg']){
  const r=await request(path);
  must(r.status===302&&r.headers.get('location')?.startsWith('/auth/login'),'anonymous path is not protected: '+path);
@@ -100,7 +100,7 @@ if(process.env.ATLAS_ACCESS_PASSWORD){
   for(const endpoint of ['/api/pulse?view=hot','/api/pulse?view=models','/api/disclosures?symbol=NVDA']){
    const r=await request(endpoint,{headers:{Cookie:cookie}}),d=await r.json();
    must(r.ok||r.status===503,'unexpected provider response: '+endpoint);
-   console.log('Atlas reference API',endpoint,r.status,d.rows?.length||d.data?.end||d.notice?.date||'unavailable');
+   console.log('Atlas reference API',endpoint,r.status,d.via||'upstream',d.rows?.length||d.data?.end||d.notice?.date||'unavailable');
   }
   const simulator=await request('/labs/aidc-v2.txt',{headers:{Cookie:cookie}});
   must(simulator.ok&&(await simulator.text()).includes('function forecast('),'AIDC V2 lab asset missing');
