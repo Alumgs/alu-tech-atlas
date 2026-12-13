@@ -1,3 +1,4 @@
+import {excerpt} from '../lib/excerpt.ts';
 import {editEdition} from './edition-editor.ts';
 import {boundedJson,boundedText,RequestError} from '../lib/http-safety.ts';
 import {allowedArticleUrl} from '../lib/source-policy.ts';
@@ -165,8 +166,13 @@ export async function editorialEnrich(request:Request,env:EditorialEnv){
   // request text to the editor when the source is outside the approved set.
   const pages=await mapLimit(source.slice(0,6),4,story=>readPage(story,env.allowReaderFallback!==false));
   const eligible=pages.filter(p=>allowedArticleUrl(p.url)&&Math.max(p.pageText?.length||0,p.pageDescription?.length||0,p.summary?.length||0)>=100);
-  const copy=await editEdition(env.enableAIEnrichment===false?undefined:env.AI,eligible);
-  return Response.json({...copy,briefs:pages.map(p=>({url:p.url,description:p.pageDescription?.slice(0,650)}))},{headers:{'Cache-Control':'no-store'}});
+  const ai=env.enableAIEnrichment===false?undefined:env.AI;
+  const batches=eligible.length>3?[eligible.slice(0,3),eligible.slice(3)]:[eligible];
+  const drafts=await Promise.all(batches.map(batch=>editEdition(ai,batch)));
+  const copy={...drafts[0],items:drafts.flatMap(d=>d.items)};
+  // Keep an introduction for the opening feature, not a purported synthesis of unread articles.
+  if(drafts.length>1)copy.outlook=undefined;
+  return Response.json({...copy,briefs:pages.map(p=>({url:p.url,description:[excerpt(p.pageDescription||''),excerpt((p.pageText||'').replace(p.title,'').trim())].filter(x=>x.length>30&&!/Cookie Policy|Skip to|Enable JavaScript|Sign in|All rights reserved/i.test(x))[0]}))},{headers:{'Cache-Control':'no-store'}});
  }
  // Bound to four readers. Redirect bodies are canceled before opening another connection.
  const pages=await mapLimit(source,4,story=>readPage(story,env.allowReaderFallback!==false));

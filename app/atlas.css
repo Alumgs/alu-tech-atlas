@@ -320,3 +320,85 @@ button:not(:disabled),summary{cursor:pointer}
  .site-header .domain-tabs[data-slot=tabs-list]{justify-content:flex-start}
 }
 .portal-shell .group-tabs:has(>button:only-child){display:none}
+
+/* Fit common laptop and external-display widths without changing focused reading. */
+@media(min-width:1021px){
+ :root{--frame:100%;--gutter:clamp(25px,3.2vw,74px)}
+ .atlas-mast .site-header,.atlas-mast .nav-inner,main.portal-shell,.portal-footer{width:100%;margin-inline:auto}
+ html:not([data-reader-width=focused]) :is(.atlas-mast .site-header,.atlas-mast .nav-inner,main.portal-shell,.portal-footer){max-width:2160px;padding-inline:var(--gutter)}
+ .portal-shell .event-list,.portal-shell .global-calendar .gc-shell{max-width:none}
+ .stream-layout{gap:clamp(24px,3vw,56px);grid-template-columns:minmax(0,1fr) minmax(280px,28%)}
+}
+html:not([data-reader-density=comfortable]) .portal-shell .event-card{padding:13px 0}
+html:not([data-reader-density=comfortable]) .portal-shell .event-card h3{font-size:calc(17px * var(--scale));line-height:1.42;margin:5px 0}
+html:not([data-reader-density=comfortable]) .portal-shell .event-summary{margin:0 0 5px;font-size:calc(14px * var(--scale));line-height:1.6;-webkit-line-clamp:2}
+html:not([data-reader-density=comfortable]) .portal-shell .event-bottom{top:6px}
+html:not([data-reader-density=comfortable]) .portal-shell .event-meta{gap:3px 9px}
+html:not([data-reader-density=comfortable]) .portal-shell .hot-grid article{padding-block:10px}
+.portal-shell .event-sources summary{display:inline-flex;padding:0;line-height:1.45;gap:5px}
+.event-card .upstream{color:var(--tone);font-size:12px;float:right}
+.pulse-board{margin:10px 0 17px;border-block:1px solid var(--line);padding:8px 0}
+.switchline,.lab-page>header,.lab-meter,.study-route{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.switchline{font-size:13px;color:var(--quiet)}
+.switchline strong,.switchline b,.lab-readout b{color:var(--ink)}
+.switchline button,.manual-finance button,.lab-page header button,.lab-link{padding:7px 13px;font-size:13px;border-radius:18px;color:var(--ink);background:var(--wash);border:0;line-height:1.45}
+.switchline button:hover,.switchline button[aria-expanded=true],.switchline button[aria-pressed=true],.lab-page header button:enabled:hover{color:var(--tone);background:var(--soft)}
+.switchline input{width:65px;margin:0 4px;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--panel);color:var(--ink)}
+.switchline a,.pulse-caption a,.guide a,.study-route a,.lesson a,.lab-page a,.direct-feed a{color:var(--tone);font-size:14px}
+.pulse-board .switchline:first-child strong{font-size:13px;letter-spacing:.05em}
+.pulse-board .switchline:first-child button:not([aria-expanded=true]):not(:hover){background:none;color:var(--quiet)}
+.pulse-caption,.pulse-list small,.filing small,.classroom small,.lab-readout small{display:block;font-size:12px;line-height:1.6;color:var(--quiet);font-weight:400}
+.pulse-caption,.filing-status{margin:12px 0}
+.pulse-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;margin:12px 0;list-style:none;padding:0;max-height:420px;overflow:auto}
+.pulse-list li{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);padding:12px 5px;font-size:14px;overflow-wrap:anywhere}
+.pulse-list a:hover{color:var(--tone)}
+.pulse-list strong{margin-left:auto;text-align:right;white-space:nowrap}
+.pulse-list span{font:600 14px Georgia;color:var(--tone)}
+.filing{border-top:1px solid var(--line);padding:15px 0}
+.financial-head{border-radius:16px;background:var(--wash);margin:14px 0;padding:18px 20px}
+.financial-head strong,.financial-head b{display:block;font-size:24px;margin:5px 0}
+.financial-head span{font-size:13px;color:var(--quiet)}
+.switchline .download-primary,.switchline a.lab-link,.manual-finance button:first-of-type,.lab-page header button:enabled{background:var(--tone);color:var(--panel)}
+.filing details,.classroom details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.filing summary,.classroom summary{font-size:14px;font-weight:580;color:var(--tone)}
+.filing .guide p,.classroom p,.lesson p{margin:10px 0;font-size:15px;line-height:1.85}
+.guide :is(.key,.lead),.record{color:var(--tone)}
+.flag,.guide .risk{color:#bf4231;font-size:13px}
+.guide p.note{font-size:12px;color:var(--quiet);overflow-wrap:anywhere}
+.guide img{display:block;width:100%;margin-top:15px}
+.guide h3{margin-top:22px}
+.manual-finance,.lab-fields,.lab-readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+.manual-finance label,.lab-fields label{font-size:13px;color:var(--quiet)}
+.manual-finance input,.manual-finance select,.lab-fields input{display:block;margin-top:5px;width:100%;padding:7px;border-radius:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);accent-color:var(--tone)}
+.manual-finance p{grid-column:1/-1}
+.portal-shell .classroom,.lesson{background:var(--wash);padding:clamp(16px,2.2vw,32px);border-radius:18px;margin:12px 0 24px;color:var(--ink)}
+.classroom .switchline>strong{font-size:19px}
+.classroom .lab-link{margin-left:auto}
+.classroom .study-route{margin-top:14px;gap:12px 30px}
+.study-route a:hover,.lab-page a:hover{text-decoration:underline}
+.classroom .lesson,.lesson button{background:var(--panel)}
+.lesson .switchline{margin:15px 0}
+.lab-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.lab-readout{grid-template-columns:repeat(5,1fr);margin:16px 0;gap:2px;border-radius:14px;overflow:hidden}
+.lab-readout>div{background:var(--panel);padding:16px}
+.lab-readout b{font-size:19px;font-variant-numeric:tabular-nums}
+.lab-page{height:100dvh;display:flex;flex-direction:column;color:var(--ink);background:var(--panel)}
+.lab-page header,.lab-meter{padding:10px 18px;border-bottom:1px solid var(--line);font-size:14px}
+.lab-meter{font-size:13px;background:var(--wash)}
+.lab-page header b{margin-right:auto}
+.lab-page header button:disabled{opacity:.6}
+.lab-page iframe{flex:1;min-height:0;width:100%;border:0}
+@media(max-width:720px){
+ .pulse-board .switchline:first-child{gap:3px;justify-content:space-between}
+ .pulse-board .switchline:first-child button{font-size:12px;padding:7px 5px}
+ .pulse-list{grid-template-columns:1fr;max-height:390px}
+ .switchline{gap:6px}
+ .lab-readout{grid-template-columns:1fr 1fr}
+ .lab-fields{grid-template-columns:1fr;gap:10px}
+ .lab-readout>div{padding:10px}
+ .lab-readout b{font-size:15px}
+ .classroom .lab-link{margin-left:0}
+ .lab-page header,.lab-meter{padding:6px 10px;gap:4px 10px;font-size:12px}
+ .lab-page header button{font-size:12px;padding:5px 12px}
+ html:not([data-reader-density=comfortable]) .portal-shell .event-card h3{font-size:calc(16px * var(--scale))}
+}

@@ -51,9 +51,9 @@ export const sourceCatalog:CatalogSource[]=[
     "name": "英为财情 Investing.com",
     "group": "市场与媒体",
     "url": "https://cn.investing.com/",
-    "mode": "公开索引",
+    "mode": "中文 RSS 与公开索引",
     "purpose": "宏观新闻与上市公司动态",
-    "note": "延迟行情与实时报价区分；不采集登录内容。",
+    "note": "已接入股票、宏观、经济指标中文 RSS 及专业主题筛选，另保留财经媒体索引。未注明时区时仅记发布日，订阅不含实时行情。",
     "feedGroup": "财经媒体",
     "domains": [
       "aidc",

@@ -7,7 +7,7 @@ body{background:#dcdedc;margin:0;color:var(--ink);font:11.5pt/1.8 "Noto Sans CJK
 h1,h2,h3,h4,p,blockquote{margin:0}
 a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
 aside{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:15px;font:14px system-ui;background:#17252bf5;color:white;padding:12px}
-aside button{cursor:pointer;font:inherit;color:white;background:transparent;border:1px solid #718083;border-radius:32px;padding:8px 16px}
+aside a.word{color:#f0ce69;font-weight:650}aside button{cursor:pointer;font:inherit;color:white;background:transparent;border:1px solid #718083;border-radius:32px;padding:8px 16px}
 aside button:last-child{background:var(--paper);color:var(--ink)}
 main{width:600pt;margin:24px auto}
 .paper{position:relative;width:600pt;height:800pt;padding:26pt 35pt 20pt;background:var(--paper);margin:0 auto 20px;box-shadow:0 6px 25px #21302c17;break-after:page;scroll-margin-top:74px;overflow-wrap:anywhere}
@@ -43,7 +43,7 @@ nav em{color:var(--soft);font:9.5pt/1.5 system-ui}
 nav b{font-weight:600;font-size:11pt;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 nav strong{font:700 14pt Georgia,serif;color:var(--red);text-align:right}
 .contents footer{margin-top:auto;padding-top:12pt;border:0}
-.pair .page-body{display:grid;grid-template-columns:250pt 250pt;gap:30pt;align-items:stretch}
+.pair .page-body{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:250pt 250pt;gap:30pt;align-items:stretch}
 .pair .page-body::before{content:'';position:absolute;top:0;bottom:0;left:50%;border-left:.6pt solid var(--hair)}
 article{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:stretch}
 article>*{flex:none}
@@ -63,7 +63,7 @@ footer a,td a{color:var(--teal)}
 .feature blockquote{font-size:13pt;margin:24pt 0 15pt}
 .feature footer{margin-top:auto}
 .stack article+article{border-top:.75pt solid var(--ink);padding-top:18pt;margin-top:18pt}
-.stack h2{font-size:18pt;margin:7pt 0}
+.stack .intro{margin-bottom:12pt}.stack h2{font-size:18pt;margin:7pt 0}
 .stack .copy{margin-top:9pt;font-size:11pt;line-height:1.62}
 .stack .copy h4,.stack blockquote,.stack footer{margin-top:9pt}
 .numbers table{margin:24pt 0;width:100%;border-collapse:collapse;font-size:10pt;font-variant-numeric:tabular-nums}
@@ -93,7 +93,7 @@ caption{margin-bottom:7pt}
 }
 @media screen and (max-width:820px){
  main:not(.measure){width:100%;margin:0}
- aside{font-size:12px;gap:10px}aside span{display:none}
+ aside{font-size:12px;gap:9px}aside button{padding:7px 8px}aside span{display:none}
  main:not(.measure) .paper{width:100%;height:auto;padding:22px;margin-bottom:8px}
  main:not(.measure) .cover{min-height:128vw;padding:6vw}
  main:not(.measure) .mast{font-size:5.6vw;gap:2vw}

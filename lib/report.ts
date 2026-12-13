@@ -1,3 +1,4 @@
+import {base64,editionWord,wordType} from './publication.ts';
 import {signature,coverArt} from './cover-art.ts';
 import {publicUrl} from './url-safety.ts';
 import {type Article,type Edition} from './edition.ts';
@@ -25,15 +26,16 @@ type Sheet={label:string;content:string;layout:string};
 function sections(issue:Edition){
  const sheets:Sheet[]=[],list=issue.articles;
  const add=(label:string,content:string,layout:string)=>sheets.push({label,content,layout});
- const feature=list.length%2===1&&size(list[0])>255&&!!list[0].analysis;
+ const long=list.findIndex(a=>!a.analysis||size(a)<240);
+ const feature=(long<0?list.length:long)%2===1&&size(list[0])>255&&!!list[0].analysis;
  let start=0;
  if(feature){
    add('封面专题',story(list[0],0),'feature');start++;
  }
  for(let i=start;i<list.length;){
-   const a=list[i],b=list[i+1],short=b&&size(a)+size(b)<510;
+   const a=list[i],b=list[i+1],short=!a.analysis||size(a)<245||b&&(!b.analysis||size(b)<245);
    const slots=b?2:1;
-   const style=!b?'feature':short?'stack':'pair';
+   const style=short?'stack':!b?'feature':'pair';
    const line=list.slice(i,i+slots).map((n,idx)=>story(n,i+idx)).join('');
    add(a.heading?'技术导读':a.analysis?'重点精读':'本期短讯',line,style);
    i+=slots;
@@ -61,6 +63,7 @@ export function createReport(issue:Edition){
  if(!articles.length)throw Error('当前没有可供排版的正文。');
  const sheets=sections(issue);
  const name='世界观察_'+title+'_'+issue.editionDate;
+ const download='data:'+wordType+';base64,'+base64(editionWord(issue));
  const folio=(s:Sheet,n:number)=>`<section class="paper ${s.layout}" id="p${n}" data-label="${esc(s.label)}">
  <header><a href="#p2">世界观察</a>　${esc(title)}<span>${esc(s.label)}</span></header>
  <div class="page-body">${s.content}</div>
@@ -76,7 +79,7 @@ export function createReport(issue:Edition){
  <h1 class="${headline.length>16?'small':''}">${esc(headline)}</h1><div class="signature">${signature}</div>
  <div class="guides">${articles.slice(0,3).map((a,i)=>`<a href="#story-${i}"><b>${seq(i+1)}</b><span>${esc(a.title)}</span></a>`).join('')}</div></section>`;
  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${esc(name)}</title><style>${printStyle}</style></head><body>
- <aside><a href="#p2">目录</a><span>${esc(title)}</span><button id="save">离线版</button><button id="pdf">打印 / 保存 PDF</button></aside>
+ <aside><a href="#p2">目录</a><span>${esc(title)}</span><a class="word" download="${esc(name)}_WeChat.docx" href="${download}">公众号 DOCX</a><button id="save">离线版</button><button id="pdf">打印 / 保存 PDF</button></aside>
  <main>${cover}${[contents,...sheets].map((s,i)=>folio(s,i+2)).join('')}</main>
  <script>
  const main=document.querySelector('main');
@@ -86,10 +89,56 @@ export function createReport(issue:Edition){
  function overflow(page){return over(page.querySelector('.page-body'))||all('article',page).some(over)}
  function paginate(){
   main.classList.add('measure');
+  // Reuse real, measured text heights. Short items flow in reading order across the full width.
+  const stack=all('.paper.stack');
+  if(stack.length){
+    const entries=stack.flatMap(p=>all('article',p));
+    const template=stack[0];const marker=document.createComment('briefs');
+    template.before(marker);stack.forEach(p=>p.remove());
+    const create=()=>{const next=template.cloneNode(true);next.querySelector('.page-body').replaceChildren();marker.before(next);return next};
+    let current=create();
+    for(const item of entries){
+      current.querySelector('.page-body').append(item);
+      if(overflow(current)&&all('article',current).length>1){
+        current.classList.add('tight');
+        if(overflow(current)){
+          item.remove();current.classList.remove('tight');
+          if(overflow(current))current.classList.add('tight');
+          current=create();current.querySelector('.page-body').append(item);
+        }
+      }
+    }
+    const stacks=all('.paper.stack'),prev=stacks.at(-2);
+    if(prev&&current.querySelectorAll('article').length===1&&prev.querySelectorAll('article').length>=3){
+      const item=all('article',prev).at(-1);
+      current.querySelector('.page-body').prepend(item);
+      if(overflow(current))prev.querySelector('.page-body').append(item);
+    }
+  }
+  const contents=document.querySelector('.contents');
+  // For a short bulletin, the cover already serves as navigation.
+  const briefs=pages().slice(2);
+  if(briefs.length<=2&&briefs.every(p=>p.classList.contains('stack'))){
+    const first=briefs[0],last=briefs.at(-1),intro=contents.querySelector('.intro'),note=contents.querySelector('footer');
+    if(intro)first.querySelector('.page-body').prepend(intro);
+    last.querySelector('.page-body').append(note);
+    const tighten=briefs.filter(p=>!p.classList.contains('tight')&&overflow(p));
+    tighten.forEach(p=>p.classList.add('tight'));
+    if(!briefs.some(overflow)){
+      contents.remove();
+      all('header a,.folio a,aside a:first-child').forEach(a=>a.href='#p1');
+      document.querySelector('aside a').textContent='封面';
+    }else{
+      tighten.forEach(p=>p.classList.remove('tight'));
+      contents.querySelector('.page-body').append(note);
+      if(intro)contents.querySelector('nav').before(intro);
+    }
+  }
   for(const page of pages().slice(1)){
    if(!overflow(page))continue;
    const articles=all('article',page);
-   if(articles.length>1){
+   if(articles.length===2&&page.classList.contains("pair")){
+     page.classList.add("tight");if(!overflow(page))continue;
      const next=page.cloneNode(true);
      next.querySelector('.page-body').replaceChildren(articles[1]);
      page.after(next);page.className=next.className='paper feature';
@@ -106,7 +155,18 @@ export function createReport(issue:Edition){
   let idx=0;
   for(const a of all('.contents nav a')){
     const dest=a.hash.startsWith('#story')?document.querySelector(a.hash).closest('.paper'):extras[idx++];
-    a.href='#'+dest.id;a.querySelector('strong').textContent=dest.id.slice(1).padStart(2,'0');
+    if(!dest)continue;a.href='#'+dest.id;a.querySelector('strong').textContent=dest.id.slice(1).padStart(2,'0');
+  }
+  if(!contents.isConnected){
+   const height=Math.max(...briefs.map(p=>{
+     const body=p.querySelector('.page-body');
+     return (body.lastElementChild.getBoundingClientRect().bottom-body.getBoundingClientRect().top)*.75;
+   }));
+   if(height<600){
+    const pt=Math.max(475,Math.ceil(height+155)),style=document.createElement('style');
+    style.textContent='@page{size:600pt '+pt+'pt}@media print,screen and (min-width:821px){.paper{height:'+pt+'pt}.folio{top:'+(pt-40)+'pt}.paper .page-body{height:'+(pt-125)+'pt}.cover h1,.cover h1.small{font-size:27pt;top:127pt;width:290pt}.cover .art{width:172pt;top:114pt;right:46pt}.cover .signature{top:254pt;width:65pt}.guides{bottom:20pt}.guides a{padding:6pt 0}.guides a span{-webkit-line-clamp:1}}';
+    document.head.append(style)
+   }
   }
   main.classList.remove('measure');
   document.documentElement.dataset.ready='yes';

@@ -1,7 +1,7 @@
 import type {Domain,News} from './content';
 // Content evidence only: publisher names and feed categories never establish relevance.
 const domainEvidence:Record<Domain,RegExp>={
- aidc:/\b(?:data[ -]?cent(?:er|re)s?|AI factor(?:y|ies)|GPUs?|TPUs?|HBM|NVLink|RDMA|InfiniBand|Blackwell|Rubin|accelerators?|server racks?)\b|液冷|智算|服务器|数据中心|算力|昇腾|光模块|超节点/i,
+ aidc:/\b(?:data[ -]?cent(?:er|re)s?|AI factor(?:y|ies)|GPUs?|TPUs?|HBM|NVLink|RDMA|InfiniBand|Blackwell|Rubin|accelerators?|server racks?)\b|液冷|智算|服务器|数据中心|算力|昇腾|光模块|超节点|AI\s*(?:资本开支|资本支出|基础设施|芯片|加速卡)|智算集群|(?:英伟达|英特尔|超微半导体).{0,16}(?:芯片|财报|季度业绩|营收)/i,
  robot:/\b(?:robots?|robotics|robotic|humanoids?|embodied|Isaac|GR00T|manipulation|grasping|world models?|V-JEPA|DreamerV?3)\b|机器人|具身|机械臂|人形|世界模型|运动控制|抓取/i,
  ml:/\b(?:AI|LLMs?|machine learning|deep learning|language models?|neural networks?|transformers?|fine[ -]?tuning|quantization|distillation|RAG|inference|pretraining|DeepSeek|Qwen|ChatGPT|Claude|Gemini|Anthropic|OpenAI)\b|大模型|智能体|机器学习|人工智能|深度学习|预训练|推理|量化|蒸馏|通义|千问/i,
 };
@@ -26,7 +26,7 @@ export function relevance(n:Pick<News,'title'|'summary'>,domain:Domain){
  return domainEvidence[domain].test(n.title)?100:domainEvidence[domain].test(n.summary||'')?65:0;
 }
 export function relevantDomains(n:Pick<News,'title'|'summary'>):Domain[]{return (['aidc','robot','ml'] as Domain[]).filter(d=>relevance(n,d)>=65);}
-export function eligible(n:News){return n.scope==='world'?!!worldTopic(n)&&!noise.test(n.title):relevance(n,n.domain)>=65;}
+export function eligible(n:News){if(n.feedId==='AIHOT · 中文精选'&&n.domain==='ml')return !noise.test(n.title);return n.scope==='world'?!!worldTopic(n)&&!noise.test(n.title):relevance(n,n.domain)>=65;}
 /** Re-evaluate old caches as well as freshly fetched reports. */
 export function classifyNews(n:News):News{return n.scope==='world'?{...n,worldCategory:worldTopic(n)||'其他动态',type:contentType(n)}:n;}
 

@@ -46,7 +46,7 @@ const rows:Row[]=[
 ];
 const baseArticles:Article[]=rows.map((r)=>({id:r[0],domain:r[1],category:r[2],title:r[3],summary:r[4],level:r[5],minutes:4,sections:[{title:'核心概念',text:r[6]},{title:'技术要点',text:r[7]},{title:'现场应用',text:r[8]}],checks:r[9],sourceName:refs[r[10]][0],source:refs[r[10]][1],kind:r[11]||'手册'}));
 export const articles:Article[]=[...baseArticles.map(a=>({...a,minutes:9,category:a.domain==='robot'?(['r02','r03','r05'].includes(a.id)?'硬件 · ':'软件 · ')+a.category:a.category,sections:[...a.sections,{title:'工作原理与系统约束',text:deep[a.id].principle},{title:'工程实现与验证',text:deep[a.id].engineering}]})),...newArticles];
-export type News={title:string;url:string;date:string;source:string;domain:Domain;type:string;summary?:string;historical?:boolean;topics?:string[];collectedAt?:string;stale?:boolean;feed?:string;feedId?:string;region?:'cn';language?:'zh';sourceKind?:string;scope?:'world';catalogGroup?:string;worldCategory?:string};
+export type News={upstream?:string;title:string;url:string;date:string;source:string;domain:Domain;type:string;summary?:string;historical?:boolean;topics?:string[];collectedAt?:string;stale?:boolean;feed?:string;feedId?:string;region?:'cn';language?:'zh';sourceKind?:string;scope?:'world';catalogGroup?:string;worldCategory?:string};
 export const curated:News[]=[
 {title:'NVIDIA FY2027 Q2：数据中心业务继续扩张',url:'https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-second-quarter-fiscal-2027',date:'2026-08-26',source:'NVIDIA 官方财报',domain:'aidc',type:'企业财报',summary:'季度营收 962.21 亿美元；数据中心营收约 890 亿美元。注意财年与自然年口径。',historical:true},
 {title:'用 Isaac GR00T 构建端到端人形机器人策略',url:'https://developer.nvidia.com/blog/develop-humanoid-robot-policies-end-to-end-with-nvidia-isaac-gr00t/',date:'2026-07-07',source:'NVIDIA Developer',domain:'robot',type:'技术研究',summary:'官方开发工作流覆盖数据采集、仿真训练、验证与真实部署。',historical:true},
@@ -180,4 +180,19 @@ sources.push(
  {name:'The Verge · AI',url:'https://www.theverge.com/rss/ai-artificial-intelligence/index.xml',domain:'ml',type:'市场洞察',kind:'媒体直连',description:'AI 公司、产品和商业事件的独立媒体报道。'},
  {name:'The Verge · 世界科技',url:'https://www.theverge.com/rss/ai-artificial-intelligence/index.xml',domain:'ml',scope:'world',type:'市场洞察',kind:'媒体直连',description:'科技与公司事件报道，补充世界热点中的科技商业覆盖。'},
  {name:'TechCrunch · 世界科技商业',url:'https://techcrunch.com/category/artificial-intelligence/feed/',domain:'ml',scope:'world',type:'市场洞察',kind:'媒体直连',description:'AI 公司融资、商业与产品事件，与专业栏目共用原始订阅。'}
+);
+
+// Keep the existing indices stable for stored filters and background collection.
+sources.push(
+ {name:'AIHOT · 中文精选',url:'https://aihot.news/feed.xml',domain:'both',type:'技术研究',language:'zh',kind:'新闻聚合',description:'AIHOT 编辑精选，保留站内索引与上游原文。'},
+ {name:'OpenAI · 官方',url:'https://openai.com/news/rss.xml',domain:'both',type:'产品发布',kind:'官方直连',description:'模型发布、研究与开发者公告'},
+ {name:'Google DeepMind',url:'https://deepmind.google/blog/rss.xml',domain:'both',type:'技术研究',kind:'官方直连',description:'前沿模型、机器人与科学计算'},
+ {name:'Google Research',url:'https://research.google/blog/rss',domain:'both',type:'技术研究',kind:'官方直连',description:'算法、计算系统与应用研究'},
+ {name:'IEEE Spectrum · Robotics',url:'https://spectrum.ieee.org/feeds/topic/robotics.rss',domain:'robot',type:'技术研究',kind:'媒体直连',description:'机器人硬件、感知与工程实验'},
+ {name:'ServeTheHome',url:'https://www.servethehome.com/feed/',domain:'aidc',type:'技术研究',kind:'媒体直连',description:'服务器、互连、存储和机柜测试'},
+ {name:'IT之家 · 科技',url:'https://www.ithome.com/rss/',domain:'both',type:'产品发布',language:'zh',kind:'媒体直连',description:'中文产业新闻，按技术主题筛选'}
+);
+sources.push(
+ ...(['股票股市','宏观市场','经济指标'] as const).map((label,i):FeedSource=>({name:'英为财情 · '+label,url:'https://cn.investing.com/rss/news_'+[25,14,95][i]+'.rss',domain:'both',scope:'world',type:'市场洞察',kind:'媒体直连',language:'zh',description:'Investing.com 中文 RSS，按原文发布日筛选，部分条目仅提供标题。'})),
+ {name:'英为财情 · 科技与企业',url:'https://cn.investing.com/rss/news_25.rss',domain:'both',type:'市场洞察',kind:'媒体直连',language:'zh',description:'股票新闻中与智算、机器人、机器学习相关的报道。原站短订阅之外保留财经媒体索引。'}
 );

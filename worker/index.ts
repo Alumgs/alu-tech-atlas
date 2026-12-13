@@ -1,3 +1,5 @@
+import {disclosures} from './disclosures';
+import {pulse} from './pulse';
 import {calendarApi,scheduledCalendar,importBlsSnapshot,importVerifiedNotices} from './calendar/index';
 import handler from 'vinext/server/fetch-handler';
 import {translateText} from './translate';
@@ -21,7 +23,7 @@ function protect(response:Response){
  const headers=new Headers(response.headers);
  headers.set('Cache-Control','private, no-store');headers.set('X-Content-Type-Options','nosniff');
  headers.set('Referrer-Policy','strict-origin-when-cross-origin');headers.set('X-Frame-Options','DENY');
- headers.set('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; worker-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'");
+ headers.set('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; worker-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'");
  headers.set('Strict-Transport-Security','max-age=31536000; includeSubDomains');
  headers.set('Cross-Origin-Resource-Policy','same-origin');
  headers.set('X-Robots-Tag','noindex, nofollow, noarchive');
@@ -116,7 +118,7 @@ export default {
   const sessionDays=path==='/api/health'||path==='/auth/login'
    ?(await readSiteSettings(env.ATLAS_SETTINGS).catch(()=>defaultSiteSettings)).sessionDays
    :defaultSiteSettings.sessionDays;
-  if(path==='/api/health')return protect(Response.json({ok:true,service:'alu-tech-atlas',version:'4.7.0',release:env.ATLAS_RELEASE||'',platform:'cloudflare-workers',authConfigured:configured(authEnv),settingsStorage:Boolean(env.ATLAS_SETTINGS),calendarStorage:Boolean(env.CALENDAR_DB),sessionDays}));
+  if(path==='/api/health')return protect(Response.json({ok:true,service:'alu-tech-atlas',version:'4.8.0',release:env.ATLAS_RELEASE||'',platform:'cloudflare-workers',authConfigured:configured(authEnv),settingsStorage:Boolean(env.ATLAS_SETTINGS),calendarStorage:Boolean(env.CALENDAR_DB),sessionDays}));
   if(!configured(authEnv))return protect(new Response('网站正在完成访问配置，请稍后再试。',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}}));
   if(path==='/auth/login'){
    if(request.method==='GET')result=html('',safeReturn(url.searchParams.get('returnTo')),200,sessionDays);
@@ -174,10 +176,14 @@ export default {
      catch{return protect(json({error:'读取精选设置失败，请稍后重试。'},503));}
      result=await editorialEnrich(request,{AI:env.AI,allowReaderFallback:preferences.allowReaderFallback,enableAIEnrichment:preferences.enableAIEnrichment});
     }}
-   }else if(path.startsWith('/_next/static/')||path==='/favicon.svg'){
+   }else if(path.startsWith('/_next/static/')||path==='/favicon.svg'||path==='/labs/aidc-v2.txt'||path.startsWith('/filings/')){
     result=await env.ASSETS.fetch(request);
    }else if(path.startsWith('/api/')&&!await env.FEED_LIMITER.limit({key:'atlas-feed:'+getCookie(request).slice(0,48)}).then(r=>r.success)){
     result=Response.json({error:'请求频率过高，请稍后重试'},{status:429,headers:{'Retry-After':'60'}});
+   }else if(path==='/api/disclosures'){
+    result=await disclosures(request);
+   }else if(path==='/api/pulse'){
+    result=await pulse(request);
    }else if(path==='/api/weekly-reports'){
     result=await weeklyReportsApi(request,env.CALENDAR_DB);
    }else{

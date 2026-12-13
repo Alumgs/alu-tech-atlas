@@ -146,7 +146,7 @@ export function createWechatDocxBlob(input: WeChatDocxInput): Blob {
   return new Blob([arrayBuffer], {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
 
-function makeZip(files: Record<string, string>): Uint8Array {
+export function makeZip(files: Record<string, string|Uint8Array>): Uint8Array {
   const crcTable = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
     let c = n;
@@ -173,7 +173,7 @@ function makeZip(files: Record<string, string>): Uint8Array {
   const local: Uint8Array[] = [], central: Uint8Array[] = [];
   let offset = 0;
   for (const [name, text] of Object.entries(files)) {
-    const filename = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+    const filename = enc.encode(name), data = typeof text==="string"?enc.encode(text):text, crc = crc32(data);
     const header = join([u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate), u32(crc), u32(data.length), u32(data.length), u16(filename.length), u16(0), filename]);
     local.push(header, data);
     const directory = join([u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate), u32(crc), u32(data.length), u32(data.length), u16(filename.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(offset), filename]);

@@ -13,6 +13,7 @@ const feedInFlight=new Map<string,Promise<Payload>>();
 const day=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Shanghai'});
 
 const fallbackQueries:Record<string,string>={
+ '英为财情 · 科技与企业':'site:cn.investing.com/news (AI OR 人工智能 OR 机器人 OR 芯片 OR 数据中心 OR 算力)',
  'TechCrunch · AI':'site:techcrunch.com/category/artificial-intelligence (AI OR artificial intelligence OR machine learning)',
  'DCD · 数据中心产业':'site:datacenterdynamics.com (AI data center OR liquid cooling OR data centre)',
  'The Robot Report':'site:therobotreport.com (robotics OR humanoid OR AI)',
@@ -45,7 +46,7 @@ function errorLabel(error:unknown){
 }
 async function fetchFeed(url:string,source:FeedSource,checkedAt:string,timeoutMs:number,fallback=false){
  const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(timeoutMs),headers:{
-  'Cache-Control':'no-cache','Accept':'application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.8',
+  'Accept-Encoding':'gzip, br','Cache-Control':'no-cache','Accept':'application/rss+xml, application/atom+xml, application/xml, text/xml, */*;q=0.8',
   'User-Agent':source.format?'Mozilla/5.0 (compatible; KnowledgeAtlas/4.2)':'KnowledgeAtlas/4.2 (public RSS research reader)'
  }});
  if(!r.ok)throw new Error('HTTP '+r.status);

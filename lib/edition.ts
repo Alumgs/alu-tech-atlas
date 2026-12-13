@@ -1,3 +1,4 @@
+import {excerpt} from './excerpt.ts';
 import {readingNote} from './reading-notes.ts';
 import type {News} from './content.ts';
 import type {Indicators} from './indicators.ts';
@@ -24,7 +25,7 @@ export function pickStories(input:ReportInput,now=Date.now()){
     (body(n).length>=35||allowedArticleUrl(n.url))&&!/赞助推广|有奖转发|优惠券|sponsored post/i.test(n.title));
   const ranked=clusterStories(source,now).map(e=>{
     const n=e.primary;
-    return {e,weight:e.score+Math.min(10,(e.sourceCount-1)*4)+(body(n).length>110?12:0)+(allowedArticleUrl(n.url)?5:0)+(body(n).length<35?-18:0)};
+    return {e,weight:e.score+(/[一-鿿]/.test(n.title)&&body(n).length>65?9:0)+(excerpt(body(n)).length>80?6:0)+Math.min(10,(e.sourceCount-1)*4)+(body(n).length>110?12:0)+(allowedArticleUrl(n.url)?5:0)+(body(n).length<35?-18:0)};
   }).sort((a,b)=>b.weight-a.weight);
   const chosen:NewsEvent[]=[],publishers=new Map<string,number>(),subjects=new Set<string>(),seen=new Set<string>();
   const take=(distinct:boolean)=>{
@@ -50,14 +51,34 @@ export async function buildReport(input:ReportInput):Promise<Edition>{
     if(r.ok)copy=await r.json() as Enrichment;
   }catch{input.signal.throwIfAborted()}
   const articles:Article[]=[],used=new Set<string>();
+  const original=new Map<string,string>(),translations=new Map<string,string>();
+  for(const {primary:n} of picked){
+    const key=canonicalUrl(n.url);
+    if(copy.items.some(a=>a.url===key))continue;
+    const best=[excerpt(body(n)),excerpt(compact(copy.briefs?.find(x=>x.url===key)?.description||''))].filter(v=>v!==n.title).sort((a,b)=>b.length-a.length)[0]||'';
+    original.set(key,best);
+  }
+  const foreign=[...original].filter(([,v])=>v.length>=35&&!/[一-鿿]/.test(v));
+  if(foreign.length){
+   try{
+    const res=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.any([input.signal,AbortSignal.timeout(17000)]),body:JSON.stringify({target:'zh',texts:foreign.map(([,v])=>v)})});
+    if(res.ok){
+     const answer=await res.json() as {items:{translation?:string}[]};
+     answer.items.forEach((a,i)=>{const v=excerpt(a.translation||'');if(foreign[i]&&v.length>=18&&/[一-鿿]/.test(v))translations.set(foreign[i][0],v)});
+    }
+   }catch{input.signal.throwIfAborted()}
+  }
   for(const e of picked){
     const n=e.primary,key=canonicalUrl(n.url),a=copy.items.find(x=>x.url===key);
     const description=compact(copy.briefs?.find(x=>x.url===key)?.description||'');
-    const text=description.length>body(n).length?description:body(n);
+    const text=translations.get(key)||original.get(key)||'';
     const background=a?undefined:readingNote(n,text,used);
-    if(!a&&(text.length<35||text===n.title||text.startsWith(n.title)&&text.length-n.title.length<30))continue;
+    if(!a&&(text.length<(translations.has(key)?18:35)||text===n.title||text.startsWith(n.title)&&text.length-n.title.length<30))continue;
     const refs=[n,...e.reports.filter(x=>x.url!==n.url)].filter((x,i,all)=>all.findIndex(o=>o.source===x.source)===i).slice(0,3).map(x=>({name:x.source,url:x.url,date:day(x.date)}));
-    articles.push({section:tag(n)+' · '+n.type,date:day(n.date),title:a?.title||n.title,original:a&&n.title!==a.title?n.title:undefined,basis:a?.basis||(text===description?'页面摘录':'订阅摘录'),
+    if(n.upstream&&publicUrl(n.upstream)&&!refs.some(r=>r.url===n.upstream))refs.push({name:'上游原文',url:n.upstream,date:''});
+    const foreignTitle=!/[一-鿿]/.test(n.title)&&translations.has(key);
+    const headline=foreignTitle?text.split(/[，。；！]/)[0].slice(0,32):n.title;
+    articles.push({section:tag(n)+' · '+n.type,date:day(n.date),title:a?.title||headline,original:a&&n.title!==a.title?n.title:undefined,basis:a?.basis||(translations.has(key)?'摘录机译':text===excerpt(description)?'页面摘录':'订阅摘录'),
       facts:a?.facts||text,heading:background?.heading,analysis:a?.analysis||background?.analysis||'',limits:a?.limits||'',watch:a?.watch||background?.watch||'',refs});
   }
   if(!articles.length)throw Error('当前只读到标题，未生成空刊。请尝试扩大时间范围或阅读往期周报。');
