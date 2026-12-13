@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {calendarSources} from '../lib/calendar/sources.ts';
 import {calendarEvent,parseCalendar} from '../lib/calendar/parsers.ts';
-import {groupCalendarEvents,eventsOnDay,calendarTitle,calendarResultEvent} from '../lib/calendar/presentation.ts';
+import {groupCalendarEvents,eventsOnDay,initialAgendaDay,calendarTitle,calendarResultEvent} from '../lib/calendar/presentation.ts';
 const source=(id:string)=>calendarSources.find(s=>s.id===id)!;
 test('changed feed UIDs do not duplicate calendar cards; original records remain accessible',()=>{
  const e=calendarEvent(source('bls'),'uid-old','U.S. Import and Export Price Indexes','2026-11-17','08:30');
@@ -47,4 +47,13 @@ test('a merged card links only to verified evidence, including evidence from ano
  const published={...record,status:'published' as const,resultUrl:'https://www.bls.gov/news.release/archives/cpi_11162026.htm'};
  assert.equal(calendarResultEvent({...record,relatedEvents:[published]})?.resultUrl,published.resultUrl);
  assert.equal(calendarResultEvent({...record,status:'cancelled',relatedEvents:[published]}),undefined);
+});
+
+test('the weekly agenda opens on the nearest event day and preserves ongoing events and rescheduling notices',()=>{
+ const days=['2026-12-13','2026-12-14','2026-12-15'];
+ const e=calendarEvent(source('bls'),'weekday','Release','2026-12-15','08:30');
+ assert.equal(initialAgendaDay(days,[{...e,day:days[2]}]),days[2]);
+ assert.equal(initialAgendaDay(days,[{...e,day:'2026-12-12',endDay:days[1]}]),days[0]);
+ assert.equal(initialAgendaDay(days,[{...e,day:days[2]}],[{formerDay:days[0]}]),days[0]);
+ assert.equal(initialAgendaDay(days,[]),days[0]);
 });

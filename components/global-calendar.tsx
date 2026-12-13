@@ -5,7 +5,7 @@ import {BilingualText,LanguageSwitch,useLanguage} from './language';
 import {categoryNames,type CalendarEvent,type CalendarPayload,type CalendarCategory} from '@/lib/calendar/types';
 import {beijingDay,addDays,nextWeekStart} from '@/lib/calendar/time';
 import {useReaderPreferences} from './reader-preferences';
-import {calendarTitle,eventsOnDay,calendarDayPreview,calendarResultEvent} from '@/lib/calendar/presentation';
+import {calendarTitle,eventsOnDay,initialAgendaDay,calendarDayPreview,calendarResultEvent} from '@/lib/calendar/presentation';
 import {calendarFocus} from '@/lib/calendar/focus';
 import './global-calendar.css';
 type CalendarMode='future'|'next-week'|'past';
@@ -19,7 +19,7 @@ const timeLabel=(e:CalendarEvent)=>e.startAt?new Intl.DateTimeFormat('en-GB',{ti
 export const GlobalCalendar=memo(function GlobalCalendar({embedded=false,active:visible=true,onBack,query=''}:{embedded?:boolean;active?:boolean;onBack?:()=>void;query?:string}){
  const {t}=useLanguage(),{preferences}=useReaderPreferences();
  const [today,setToday]=useState(beijingDay()),[mode,setMode]=useState<CalendarMode>('future'),[month,setMonth]=useState(beijingDay().slice(0,7));
- const [data,setData]=useState<Payload|null>(null),[selectedDay,setSelectedDay]=useState(beijingDay()),[selectedId,setSelectedId]=useState('');
+ const [data,setData]=useState<Payload|null>(null),[pickedDay,setSelectedDay]=useState(''),[selectedId,setSelectedId]=useState('');
  const [category,setCategory]=useState('all'),[region,setRegion]=useState('all'),[major,setMajor]=useState(false),[sourcePanel,setSourcePanel]=useState(false);
  const [loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[progress,setProgress]=useState(0),[refreshTotal,setRefreshTotal]=useState(0),[error,setError]=useState(''),[detail,setDetail]=useState<{event:CalendarEvent;versions:Version[]}|null>(null),[checking,setChecking]=useState(false);
  const visibleRef=useRef(visible);visibleRef.current=visible;
@@ -59,16 +59,18 @@ export const GlobalCalendar=memo(function GlobalCalendar({embedded=false,active:
   void load().then(snapshot=>{if(alive&&preferences.autoRefresh)void refresh(false,snapshot);}).catch(e=>{if(alive)setError(e.message);}).finally(()=>{if(alive)setLoading(false);});
   return()=>{alive=false;};
  },[visible,mode,month,load,refresh,preferences.autoRefresh]);
- useEffect(()=>{setSelectedId('');setDetail(null);detailRequest.current++;setSelectedDay(mode==='future'?today:mode==='next-week'?nextWeekStart(today):month===today.slice(0,7)?today:month+'-01');},[mode,month,today]);
+ useEffect(()=>{setSelectedId('');setDetail(null);detailRequest.current++;setSelectedDay('');},[mode,month,today]);
  useEffect(()=>{const onVisible=()=>{if(preferences.autoRefresh&&visibleRef.current&&document.visibilityState==='visible')void refresh(false);};document.addEventListener('visibilitychange',onVisible);return()=>document.removeEventListener('visibilitychange',onVisible);},[refresh,preferences.autoRefresh]);
  const filtered=useMemo(()=>(data?.events||[]).filter(e=>(category==='all'||e.category===category)&&(region==='all'||(region==='中国'?e.region==='中国':e.region!=='中国'))&&(!major||e.importance==='major')&&(!query.trim()||[e.title,calendarTitle(e),e.summary,e.country,e.sourceName,...(e.relatedEvents||[]).map(member=>member.title)].join(' ').toLowerCase().includes(query.trim().toLowerCase()))).sort((a,b)=>a.day.localeCompare(b.day)||(a.startAt||'99').localeCompare(b.startAt||'99')||Number(b.importance==='major')-Number(a.importance==='major')),[data,category,region,major,query]);
  const days=useMemo(()=>{if(mode!=='past'){const start=mode==='next-week'?nextWeekStart(today):today;return Array.from({length:7},(_,i)=>addDays(start,i));}const start=month+'-01',count=new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate();return Array.from({length:count},(_,i)=>addDays(start,i));},[mode,month,today]);
+ const selectedDay=pickedDay||(mode==='past'?(month===today.slice(0,7)?today:days[0]):initialAgendaDay(days,filtered,data?.moved));
  const dayEvents=eventsOnDay(filtered,selectedDay),moved=(data?.moved||[]).filter(e=>e.formerDay===selectedDay);
  const selectedGroup=data?.events.find(e=>e.id===selectedId||e.relatedEvents?.some(member=>member.id===selectedId));
  const selected=detail?.event||selectedGroup;
  const selectedResult=selected&&calendarResultEvent(selectedGroup?.id===selected.id&&selectedGroup.relatedEvents?{...selected,relatedEvents:selectedGroup.relatedEvents}:selected);
  function closeDetail(){setSelectedId('');setDetail(null);detailRequest.current++;}
  async function openEvent(e:CalendarEvent){
+  setSelectedDay(selectedDay);
   const id=++detailRequest.current;setSelectedId(e.id);setDetail({event:e,versions:[]});setChecking(!e.verifiedOn);
   const read=async()=>{const response=await fetch('/api/calendar?id='+e.id,{cache:'no-store',signal:AbortSignal.timeout(20000)});const body=await response.json() as {event:CalendarEvent;versions:Version[];error?:string};if(!response.ok)throw Error(body.error);if(id===detailRequest.current)setDetail(body);};
   // Show the stored record and history independently of slow external verification.

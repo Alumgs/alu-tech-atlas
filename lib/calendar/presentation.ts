@@ -37,6 +37,11 @@ export function calendarTitle(e:CalendarEvent){
 }
 export function eventsOnDay(events:CalendarEvent[],day:string){return events.filter(e=>e.day<=day&&(e.endDay||e.day)>=day).sort((a,b)=>Number(a.day<day)-Number(b.day<day)||Number(b.importance==='major')-Number(a.importance==='major')||(a.startAt||'99').localeCompare(b.startAt||'99'));}
 
+// Leave a quiet weekend on the grid, but open the first available agenda.
+export function initialAgendaDay(days:string[],events:CalendarEvent[],moves:{formerDay:string}[]=[]){
+ return days.find(day=>events.some(e=>e.day<=day&&(e.endDay||e.day)>=day)||moves.some(m=>m.formerDay===day))||days[0];
+}
+
 /** Prefer distinct event types when space is limited to three cards. */
 export function calendarDayPreview(events:CalendarEvent[]){
  const eligible=events.filter(event=>event.status!=='cancelled');
